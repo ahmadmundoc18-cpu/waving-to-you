@@ -18,6 +18,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script>
+  // Remember a press that lands before song.js has loaded; it picks this up.
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('#tv')) window.startPressed = true;
+  });
+</script>
 <canvas id="scene" role="img" aria-label="Pixel art beach with split-open crystal rocks."></canvas>
 <p id="words" aria-live="polite"></p>
 

@@ -21,12 +21,24 @@
     wantPlay = true;
     if (!ready || failed) return;
     player.playVideo();
-    // Some browsers only allow sound after a tap on the player itself.
-    setTimeout(() => {
-      // Buffering, or an ad running first, is not a block: the clock moves.
-      const busy = player.getPlayerState() === YT.PlayerState.BUFFERING || player.getCurrentTime() > 0;
-      if (!playing && !failed && !busy) tv.classList.add('nudge');
-    }, 3000);
+    watch();
+  }
+
+  // Some browsers only allow sound after a tap on the player itself. If nothing
+  // has moved for a while, wiggle the TV. An ad or buffering doesn't count.
+  let watching = null;
+  function watch() {
+    let idle = 0;
+    clearInterval(watching);
+    watching = setInterval(() => {
+      if (playing || failed) {
+        clearInterval(watching);
+        return;
+      }
+      const stuck = player.getPlayerState() !== YT.PlayerState.BUFFERING && !(player.getCurrentTime() > 0);
+      idle = stuck ? idle + 1 : 0;
+      tv.classList.toggle('nudge', idle >= 6);
+    }, 1000);
   }
 
   function showLink() {
@@ -106,4 +118,5 @@
 
   if (onThisComputer) useFile();
   else useYouTube();
+  if (window.startPressed) startButton.click();
 })();
