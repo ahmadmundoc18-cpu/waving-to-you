@@ -21,8 +21,9 @@
     player.playVideo();
     // Some browsers only allow sound after a tap on the player itself.
     setTimeout(() => {
-      const loading = player.getPlayerState() === YT.PlayerState.BUFFERING;
-      if (!playing && !failed && !loading) tv.classList.add('nudge');
+      // Buffering, or an ad running first, is not a block: the clock moves.
+      const busy = player.getPlayerState() === YT.PlayerState.BUFFERING || player.getCurrentTime() > 0;
+      if (!playing && !failed && !busy) tv.classList.add('nudge');
     }, 3000);
   }
 
