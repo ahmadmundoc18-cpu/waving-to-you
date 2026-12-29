@@ -1,25 +1,19 @@
 'use strict';
 (() => {
   // ---------------------------------------------------------------------------
-  // The guy. Change these colours to change how he looks.
+  // The words. They type out one after another; the last one stays on screen.
   // ---------------------------------------------------------------------------
-  const SKIN_TONES = {
-    light: { base: '#f3c9a0', shade: '#d79f74', blush: '#f0a58c' },
-    tan: { base: '#dba36f', shade: '#b67b4c', blush: '#de8668' },
-    brown: { base: '#a9713f', shade: '#83532b', blush: '#b8623f' },
-    deep: { base: '#744a2c', shade: '#54331d', blush: '#8c4a33' },
-  };
-  const LOOK = {
-    skin: SKIN_TONES.tan,
-    hair: '#201f30',
-    hairShine: '#45476b',
-    glasses: '#12122a',
-    shirt: '#262a40',
-    shirtShine: '#3a3f5c',
-    shirtShade: '#1a1d30',
-    shorts: '#4a78a8',
-    shortsShade: '#365c87',
-  };
+  const MESSAGE = [
+    'Hi Liza, raise your volume...',
+    'Everything Stays',
+    "It's me, it's really me I am back...",
+    'Everything Stays',
+  ];
+  // All in frames, at 12 frames a second.
+  const TYPE = 2; // per letter
+  const HOLD = 36; // fully typed, before it fades
+  const FADE = 18;
+  const GAP = 8; // empty sky between two lines
 
   // ---------------------------------------------------------------------------
   // Colours, as 32-bit ABGR so they can go straight into the pixel buffer.
@@ -37,7 +31,7 @@
     pool: '#c3d5e9', pool2: '#cdd3ec',
     rock: '#155c88', rockShine: '#1f6f9d', teal: '#11819b',
     blue: '#58b0f2', pink: '#f7b9ee', pinkPale: '#f9d5fb', purple: '#c8a8ee', cyan: '#2fe3ee', ice: '#c9fbff',
-    glow: '#08f9fa', shadow: '#cbc6de',
+    glow: '#08f9fa',
   }).map(([k, v]) => [k, rgb(v)]));
 
   // ---------------------------------------------------------------------------
@@ -83,16 +77,6 @@
     });
   }
 
-  function capsule(s, ax, ay, bx, by, r, color) {
-    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy || 1;
-    for (let y = Math.floor(Math.min(ay, by) - r); y <= Math.max(ay, by) + r; y++) {
-      for (let x = Math.floor(Math.min(ax, bx) - r); x <= Math.max(ax, bx) + r; x++) {
-        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
-        if (Math.hypot(x - ax - t * dx, y - ay - t * dy) <= r) dot(s, x, y, color);
-      }
-    }
-  }
-
   // Ordered dithering gives the soft cloud edges their 8-bit grain.
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
   const dither = (a, b, t, x, y) => (t > BAYER[(y & 3) * 4 + (x & 3)] ? b : a);
@@ -110,7 +94,7 @@
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let screen, image, sky, ground;
-  let X0, HY, manX, manY, cssPx;
+  let X0, HY, cssPx;
   const toX = (sx) => X0 + sx * K;
   const toY = (sy) => HY + (sy - HORIZON) * K;
   const shoreline = (sx) => 294 + 9 * smooth((sx - 150) / 300) + 3 * Math.sin(sx / 90);
@@ -336,160 +320,6 @@
   }
 
   // ---------------------------------------------------------------------------
-  // The guy
-  // ---------------------------------------------------------------------------
-  const MAN = { w: 66, h: 94, x: 24, feet: 90 };
-  const skin = rgb(LOOK.skin.base), skinShade = rgb(LOOK.skin.shade);
-  const PAINT = {
-    h: rgb(LOOK.hair), H: rgb(LOOK.hairShine), s: skin, S: skinShade, r: rgb(LOOK.skin.blush),
-    g: rgb(LOOK.glasses), w: rgb('#f4fdff'), l: rgb('#c4eef6'), e: rgb('#1a1626'), b: rgb(LOOK.hair),
-    m: rgb('#7d2f35'), t: C.white,
-  };
-  const HEAD = [
-    '......hhhh.hhh......',
-    '....hhhhhhhhhhhh....',
-    '...hhhHHHhhhhhhhh...',
-    '..hhhHHhhhhhHHhhhh..',
-    '..hhHHhhhhhhhHHhhh..',
-    '.hhhhhhhhhhhhhHhhhh.',
-    '.hhhhhhhhhhhhhhhhhh.',
-    '.hhhhshhhhhshhhshhh.',
-    '.hhsssshhssssshsshh.',
-    '.hssbbbbssssbbbbsSh.',
-    '.hssssssssssssssssh.',
-    '.sgggggggssgggggggS.',
-    '.sglwwwwgggglwwwwgS.',
-    '.SgwweewgssgwweewgS.',
-    '..gwweewgSSgwweewg..',
-    '..gwwwwwgSSgwwwwwg..',
-    '..sgggggsSSsgggggS..',
-    '..srrssssssssssrrS..',
-    '..sssmssssssssmssS..',
-    '...ssmttttttttmsS...',
-    '...sssmttttttmssS...',
-    '....sssmmmmmmssS....',
-    '......SSSSSSSS......',
-  ];
-  const BLINK = { 13: '.SglllllgssglllllgS.', 14: '..geeeeegSSgeeeeeg..' };
-  const HAND = [
-    '....s.s..',
-    '..s.s.s.s',
-    '..s.s.s.s',
-    '..s.s.s.s',
-    '..s.s.s.s',
-    's.sssssss',
-    'sssssssss',
-    '.sssssssS',
-    '..sssssS.',
-    '...sssS..',
-  ];
-  const WAVE = [0, 5, 14, 24, 32, 35, 32, 24, 14, 5]; // degrees, one swing out and back
-
-  function buildMan(t) {
-    const out = surface(MAN.w, MAN.h);
-    const cx = MAN.x, feet = MAN.feet;
-    const layer = (paint) => {
-      const part = surface(MAN.w, MAN.h);
-      paint(part);
-      blit(out, outlined(part, C.navy), 0, 0);
-    };
-    const step = Math.floor(t / 2);
-    const bob = calm.matches ? 0 : Math.floor(t / 10) % 2; // breathing
-    const swing = WAVE[(calm.matches ? Math.floor(t / 8) : step) % WAVE.length];
-    const shirt = rgb(LOOK.shirt), shirtShine = rgb(LOOK.shirtShine), shirtShade = rgb(LOOK.shirtShade);
-    const shorts = rgb(LOOK.shorts), shortsShade = rgb(LOOK.shortsShade);
-
-    // legs and bare feet
-    layer((p) => {
-      for (const side of [-1, 1]) {
-        const lx = side < 0 ? cx - 7 : cx + 2;
-        for (let y = feet - 18; y < feet; y++) {
-          for (let x = 0; x < 5; x++) dot(p, lx + x, y, x === 4 ? skinShade : skin);
-        }
-        for (let x = -1; x < 6; x++) {
-          dot(p, lx + x + (side < 0 ? -1 : 0), feet - 1, skin);
-          dot(p, lx + x + (side < 0 ? -1 : 0), feet, skinShade);
-        }
-      }
-    });
-    // shorts
-    layer((p) => {
-      for (let y = feet - 30; y < feet - 15; y++) {
-        for (let x = cx - 8; x < cx + 8; x++) {
-          if (y > feet - 23 && (x === cx - 1 || x === cx)) continue;
-          dot(p, x, y, x > cx + 5 || (x < cx - 1 && x > cx - 4) || y === feet - 16 ? shortsShade : shorts);
-        }
-      }
-    });
-
-    const top = feet - 49 + bob; // shoulder line
-    // relaxed arm
-    layer((p) => {
-      capsule(p, cx - 9, top + 4, cx - 11, top + 13, 2.3, skin);
-      capsule(p, cx - 11, top + 13, cx - 10, top + 23, 2.3, skin);
-      capsule(p, cx - 8, top + 3, cx - 11, top + 8, 2.8, shirt);
-    });
-    // waving arm
-    const angle = swing * Math.PI / 180;
-    const ex = cx + 15, ey = top + 6;
-    const hx = ex + Math.sin(angle) * 13, hy = ey - Math.cos(angle) * 13;
-    layer((p) => {
-      capsule(p, cx + 8, top + 3, ex, ey, 2.3, skin);
-      capsule(p, ex, ey, hx, hy, 2.3, skin);
-      HAND.forEach((row, i) => {
-        const fromWrist = HAND.length - i;
-        const lean = Math.round(Math.tan(angle) * fromWrist);
-        stamp(p, [row], PAINT, Math.round(hx) - 5 + lean, Math.round(hy) - fromWrist + 1);
-      });
-    });
-    // t-shirt
-    layer((p) => {
-      for (let y = 0; y < 21; y++) {
-        const half = y === 0 ? 6 : y === 1 ? 8 : y < 6 ? 9 : 8;
-        for (let x = -half; x < half; x++) {
-          const fold = (x === 3 && y > 13) || (x === -4 && y > 15);
-          const c = x > half - 3 || fold || y === 20 ? shirtShade : x < -half + 3 && y > 2 && y < 16 ? shirtShine : shirt;
-          dot(p, cx + x, top + y, c);
-        }
-      }
-      capsule(p, cx + 7, top + 3, cx + 11, top + 4, 2.8, shirt);
-      // neck
-      for (let y = -4; y < 2; y++) {
-        const half = y === 1 ? 2 : 3;
-        for (let x = -half; x < half; x++) dot(p, cx + x, top + y, y < 0 ? skinShade : skin);
-      }
-    });
-    // head
-    layer((p) => {
-      const blink = !calm.matches && t % 52 < 3;
-      const rows = HEAD.map((row, i) => (blink && BLINK[i]) || row);
-      stamp(p, rows, PAINT, cx - 10, top - 25);
-      // a tuft of hair that catches the wind
-      if (!calm.matches && Math.floor(t / 7) % 3 === 0) {
-        dot(p, cx - 1, top - 26, PAINT.h);
-        dot(p, cx, top - 26, PAINT.h);
-      } else {
-        dot(p, cx + 1, top - 26, PAINT.h);
-        dot(p, cx + 2, top - 26, PAINT.h);
-      }
-    });
-    return out;
-  }
-
-  function drawMan(t) {
-    for (let y = -3; y <= 3; y++) {
-      for (let x = -19; x <= 19; x++) {
-        const d = (x / 19) ** 2 + (y / 3.4) ** 2;
-        if (d < 1) {
-          const px = manX + x - 2, py = manY + y + 1;
-          if (d < 0.6 || (px + py) & 1) dot(screen, px, py, C.shadow);
-        }
-      }
-    }
-    blit(screen, buildMan(t), manX - MAN.x, manY - MAN.feet);
-  }
-
-  // ---------------------------------------------------------------------------
   // Lettering and music notes
   // ---------------------------------------------------------------------------
   const FONT = {
@@ -500,22 +330,106 @@
     S: '01111 10000 10000 01110 00001 00001 11110', T: '11111 00100 00100 00100 00100 00100 00100',
     U: '10001 10001 10001 10001 10001 10001 01110', V: '10001 10001 10001 10001 10001 01010 00100',
     W: '10001 10001 10001 10101 10101 11011 10001', Y: '10001 10001 01010 00100 00100 00100 00100',
+    H: '10001 10001 10001 11111 10001 10001 10001', L: '10000 10000 10000 10000 10000 10000 11111',
+    a: '00000 00000 01110 00001 01111 10001 01111', b: '10000 10000 11110 10001 10001 10001 11110',
+    c: '0000 0000 0111 1000 1000 1000 0111', e: '00000 00000 01110 10001 11111 10000 01110',
+    g: '00000 00000 01111 10001 10001 10001 01111 00001 01110', h: '10000 10000 11110 10001 10001 10001 10001',
+    i: '1 0 1 1 1 1 1', k: '1000 1000 1001 1010 1100 1010 1001', l: '1 1 1 1 1 1 1',
+    m: '00000 00000 11010 10101 10101 10101 10101', n: '00000 00000 11110 10001 10001 10001 10001',
+    o: '00000 00000 01110 10001 10001 10001 01110', r: '0000 0000 1011 1100 1000 1000 1000',
+    s: '0000 0000 0111 1000 0110 0001 1110', t: '010 010 111 010 010 010 011',
+    u: '00000 00000 10001 10001 10001 10001 01111', v: '00000 00000 10001 10001 10001 01010 00100',
+    y: '00000 00000 10001 10001 10001 10001 01111 00001 01110', z: '0000 0000 1111 0001 0110 1000 1111',
+    ',': '00 00 00 00 00 01 01 10', '.': '0 0 0 0 0 0 1', "'": '1 1 0 0 0 0 0', ' ': '000',
   };
+  const GLYPHS = Object.fromEntries(Object.entries(FONT).map(([ch, rows]) => [ch, rows.split(' ')]));
+  GLYPHS[' '] = ['000'];
+  const textWidth = (text) => [...text].reduce((sum, ch) => sum + GLYPHS[ch][0].length + 1, -1);
 
   function makeText(text, size, color, edge) {
-    const s = surface(text.length * 6 * size + 1, 7 * size + 2);
-    [...text].forEach((ch, i) => {
-      if (!FONT[ch]) return;
-      FONT[ch].split(' ').forEach((row, y) => {
-        for (let x = 0; x < 5; x++) {
+    const s = surface(textWidth(text) * size + 2, 9 * size + 2);
+    let left = 0;
+    for (const ch of text) {
+      GLYPHS[ch].forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
           if (row[x] !== '1') continue;
           for (let a = 0; a < size; a++) {
-            for (let b = 0; b < size; b++) dot(s, 1 + (i * 6 + x) * size + a, 1 + y * size + b, color);
+            for (let b = 0; b < size; b++) dot(s, 1 + (left + x) * size + a, 1 + y * size + b, color);
           }
         }
       });
-    });
+      left += GLYPHS[ch][0].length + 1;
+    }
     return outlined(s, edge);
+  }
+
+  function wrap(text, maxWidth) {
+    const lines = [''];
+    for (const word of text.split(' ')) {
+      const longer = lines.at(-1) ? lines.at(-1) + ' ' + word : word;
+      if (lines.at(-1) && textWidth(longer) > maxWidth) lines.push(word);
+      else lines[lines.length - 1] = longer;
+    }
+    return lines;
+  }
+
+  // Wraps to the fewest lines, then evens them out so no word is left alone.
+  function balance(text, maxWidth) {
+    let best = wrap(text, maxWidth);
+    for (let w = maxWidth - 1; w > 20; w--) {
+      const lines = wrap(text, w);
+      if (lines.length > best.length) break;
+      best = lines;
+    }
+    return best;
+  }
+
+  let line = 0;
+  let lineStart = null;
+  let leaving = null;
+  let songHeard = false; // the first line waits here, so an ad never talks over the rest
+
+  function drawMessage(t) {
+    if (!started) return;
+    if (lineStart === null) lineStart = startedAt + 16;
+    const text = MESSAGE[line];
+    const typed = calm.matches ? text.length : Math.floor((t - lineStart) / TYPE);
+    if (typed < 1) return;
+    const say = document.getElementById('words');
+    if (say.textContent !== text || say.dataset.line !== String(line)) {
+      say.dataset.line = line;
+      say.textContent = text;
+    }
+
+    const doneAt = lineStart + (calm.matches ? 0 : text.length * TYPE);
+    const last = line === MESSAGE.length - 1;
+    if (leaving === null && !last && t >= doneAt + HOLD && (line > 0 || songHeard)) leaving = t;
+    const gone = leaving === null ? 0 : (t - leaving) / FADE;
+    if (leaving !== null && t >= leaving + FADE + GAP) {
+      line++;
+      lineStart = t;
+      leaving = null;
+      return;
+    }
+
+    const size = 2;
+    const rows = balance(text, Math.floor((screen.w - 14) / size));
+    const step = 11 * size;
+    let y = Math.max(4, Math.round(HY * 0.44 - (rows.length * step) / 2));
+    let left = typed;
+    for (const row of rows) {
+      if (left <= 0) break;
+      const art = makeText(row.slice(0, left), size, C.rock, C.white);
+      const x0 = Math.round((screen.w - textWidth(row) * size) / 2) - 1;
+      for (let y1 = 0; y1 < art.h; y1++) {
+        for (let x1 = 0; x1 < art.w; x1++) {
+          const c = art.px[y1 * art.w + x1];
+          if (c && BAYER[(y1 & 3) * 4 + (x1 & 3)] >= gone) dot(screen, x0 + x1, y + y1, c);
+        }
+      }
+      left -= row.length + 1; // the space the line broke on
+      y += step;
+    }
   }
 
   const TITLE = makeText('WAVING TO YOU', 2, C.rock, C.white);
@@ -534,17 +448,21 @@
 
   function drawNotes(t) {
     if (playing && !calm.matches && t % 9 === 0) {
-      const box = document.getElementById('tv').getBoundingClientRect();
+      const box = document.getElementById('tv').getBoundingClientRect(); // empty when hidden
+      const spread = 0.15 + 0.7 * hash(t, 1);
       notes.push({
-        x: (box.left + box.width * (0.15 + 0.7 * hash(t, 1))) / cssPx,
-        y: box.top / cssPx - 8, born: t, art: NOTES[t % 2][Math.floor(hash(t, 2) * 3)],
+        x: box.width ? (box.left + box.width * spread) / cssPx : toX(130 + 50 * spread),
+        y: box.width ? box.top / cssPx - 8 : toY(284),
+        born: t, art: NOTES[t % 2][Math.floor(hash(t, 2) * 3)],
       });
     }
     notes = notes.filter((n) => t - n.born < 90);
     for (const n of notes) {
       const age = t - n.born;
-      if (age > 74 && age & 1) continue; // flicker out
-      blit(screen, n.art, Math.round(n.x + Math.sin(age / 7) * 4), Math.round(n.y - age * 0.9));
+      const y = n.y - age * 0.9;
+      const room = y - HY * 0.74; // keep clear of the words
+      if (room < 0 || ((age > 74 || room < 14) && age & 1)) continue; // flicker out
+      blit(screen, n.art, Math.round(n.x + Math.sin(age / 7) * 4), Math.round(y));
     }
   }
 
@@ -572,8 +490,6 @@
     screen = { w: vw, h: vh, px: new Uint32Array(image.data.buffer) };
     X0 = Math.floor(vw / 2) - 90;
     HY = Math.round(vh * (vh > vw ? 0.42 : 0.52));
-    manX = Math.round(toX(302));
-    manY = Math.min(HY + 73, vh - 8);
 
     sky = surface(vw, vh);
     for (let y = 0; y < HY; y++) {
@@ -594,7 +510,6 @@
     drawGlints(scenery);
     blit(screen, ground, 0, 0);
     drawSparkles(scenery);
-    drawMan(tick);
     drawNotes(tick);
 
     const rise = started ? (tick - startedAt) * 4 : 0;
@@ -605,6 +520,7 @@
         blit(screen, PRESS, Math.round((screen.w - PRESS.w) / 2), titleY + 24);
       }
     }
+    drawMessage(tick);
     ctx.putImageData(image, 0, 0);
   }
 
@@ -614,7 +530,12 @@
       started = true;
       startedAt = tick;
     },
-    setPlaying(value) { playing = value; },
+    setPlaying(value) {
+      playing = value;
+      if (value) songHeard = true;
+    },
+    // No song is coming, so don't hold the words back for it.
+    carryOn() { songHeard = true; },
   };
 
   const FRAME = 1000 / 12;

@@ -1,6 +1,6 @@
 # Waving to You
 
-A tiny 8-bit beach with a guy waving while a song plays.
+A tiny 8-bit beach with a song and a few words that type themselves out.
 
 **Live:** https://ahmadmundoc18-cpu.github.io/waving-to-you/
 
@@ -8,15 +8,11 @@ Plain HTML, CSS and JavaScript. No build step and no dependencies. The whole sce
 
 ## Run it locally
 
-```
-python -m http.server 8000
-```
+Open `index.html` in a browser. If there is a `song.mp3` next to it, the page plays that file. The file is ignored by git and never published. Without it, or on the public site, the song plays from YouTube in the little TV.
 
-Open http://localhost:8000. Use `localhost`, not `127.0.0.1`: YouTube refuses to play this song on a bare IP address.
+## Change the words
 
-## Change how the guy looks
-
-Edit `LOOK` at the top of `scene.js` for skin, hair, glasses, shirt and shorts colours. His face and hair are the `HEAD` grid in the same file, one letter per pixel.
+Edit `MESSAGE` at the top of `scene.js`. The typing and fading speeds are right below it. The pixel font only has the letters used so far, so add any new ones to `FONT`.
 
 ## Credits
 

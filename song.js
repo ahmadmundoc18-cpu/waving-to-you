@@ -1,9 +1,11 @@
 'use strict';
-// Plays the song from its official YouTube upload, inside the TV on the beach.
+// On this computer the song plays from song.mp3. On the public site, which
+// doesn't carry the file, it plays from the official YouTube upload in the TV.
 (() => {
   const VIDEO_ID = 'KA81tt1ifaA';
   const startButton = document.getElementById('start');
   const tv = document.getElementById('tv');
+  const onThisComputer = ['', 'localhost', '127.0.0.1'].includes(location.hostname);
   let player = null;
   let ready = false;
   let wantPlay = false;
@@ -38,9 +40,41 @@
     playing = false;
     failed = true;
     window.beach.setPlaying(false);
+    window.beach.carryOn();
   }
 
-  startButton.addEventListener('click', () => { begin(); play(); });
+  function useFile() {
+    const song = new Audio('song.mp3');
+    song.loop = true;
+    tv.hidden = true;
+    const toggle = () => {
+      window.beach.start();
+      if (song.paused) song.play().catch(() => {}); // a missing file is handled below
+      else song.pause();
+    };
+    startButton.addEventListener('click', toggle);
+    song.addEventListener('playing', () => {
+      startButton.setAttribute('aria-label', 'Pause the song');
+      window.beach.setPlaying(true);
+    });
+    song.addEventListener('pause', () => {
+      startButton.setAttribute('aria-label', 'Play the song');
+      window.beach.setPlaying(false);
+    });
+    song.addEventListener('error', () => {
+      startButton.removeEventListener('click', toggle);
+      tv.hidden = false;
+      useYouTube();
+    }, { once: true });
+  }
+
+  function useYouTube() {
+    startButton.addEventListener('click', () => { begin(); play(); });
+    const api = document.createElement('script');
+    api.src = 'https://www.youtube.com/iframe_api';
+    api.onerror = showLink;
+    document.head.append(api);
+  }
 
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player('player', {
@@ -70,7 +104,6 @@
     });
   };
 
-  const api = document.createElement('script');
-  api.src = 'https://www.youtube.com/iframe_api';
-  document.head.append(api);
+  if (onThisComputer) useFile();
+  else useYouTube();
 })();
