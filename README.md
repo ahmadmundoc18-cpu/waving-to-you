@@ -1,6 +1,6 @@
 # Waving to You
 
-A tiny 8-bit beach with a few words that type themselves out, then a short poem acted out under a hidden wishing tree.
+A tiny 8-bit beach with a few words that type themselves out, then a short poem acted out under a hidden wishing tree, then back to the beach.
 
 **Live:** https://ahmadmundoc18-cpu.github.io/waving-to-you/
 
@@ -15,7 +15,7 @@ Plain HTML, CSS and JavaScript. No build step and no dependencies. Everything is
 
 ## Change things
 
-- **Words:** `MESSAGE` and `POEM` at the top of `scene.js`, with the typing and fading speeds below them. `tree.js` times its animation to words in the poem, so check its `cue(...)` calls if you reword it. New characters need a glyph in `FONT` in `pixels.js`.
+- **Words:** `MESSAGE`, `POEM` and `ENDING` at the top of `scene.js`, with the typing and fading speeds below them. `tree.js` times its animation to words in the poem, so check its `cue(...)` calls if you reword it. New characters need a glyph in `FONT` in `pixels.js`.
 - **The couple:** `HIM` and `HER` at the top of `tree.js`.
 - **Music:** replace the files in `music/`.
 

@@ -7,7 +7,7 @@
   const Tree = window.WishingTree;
 
   // ---------------------------------------------------------------------------
-  // The words. They type out one after another; the last one stays on screen.
+  // The words. They type out one after another, then leave just the beach.
   // ---------------------------------------------------------------------------
   // On the beach:
   const MESSAGE = [
@@ -24,14 +24,18 @@
     'He wished for their lasting happiness together',
     'While she selflessly wished for his dream to blossom into reality first',
   ];
-  const LINES = [...MESSAGE, ...POEM];
+  // Back on the beach. \n starts a new row, after a short pause:
+  const ENDING = ['I am trying my best.\nI really am.\nI am getting better slowly.'];
+  const LINES = [...MESSAGE, ...POEM, ...ENDING];
   // All in frames, at 12 frames a second.
   const TYPE = 2; // per letter
+  const BREATH = 10; // extra, before a new row
   const HOLD = 36; // fully typed, before it fades
-  const POEM_HOLD = [40, 48, 72];
+  const POEM_HOLD = [40, 48, 72, 96]; // the last one leaves time to watch the blossoms
   const FADE = 18;
   const GAP = 8; // nothing on screen between two lines
   const SWEEP = 26; // leaves closing over the beach, then the same again to open
+  const DISSOLVE = 48; // the tree melting back into the beach
 
   // ---------------------------------------------------------------------------
   // Colours
@@ -293,7 +297,13 @@
   let sweepAt = Infinity; // when the leaves start to close
   const starts = []; // the frame each line began to type
 
-  const underTree = (t) => t >= sweepAt + SWEEP;
+  let dissolveAt = Infinity; // when the tree starts to melt away
+  let wordsBottom = 0; // music notes stay below this
+
+  const underTree = (t) => t >= sweepAt + SWEEP && t < dissolveAt + (calm.matches ? 0 : DISSOLVE);
+
+  // Frames needed to type the first n letters.
+  const typingTime = (text, n) => n * TYPE + (text.slice(0, n).split('\n').length - 1) * BREATH;
 
   // The frame at which a word of the poem gets typed. Infinity if it isn't up yet.
   function cue(index, word) {
@@ -303,20 +313,22 @@
   }
 
   function drawMessage(t) {
-    if (!started) return;
+    wordsBottom = 0;
+    if (!started || line === LINES.length) return;
     if (lineStart === null) lineStart = startedAt + 16;
     const text = LINES[line];
-    const poem = line >= MESSAGE.length;
-    const typed = calm.matches && t >= lineStart ? text.length : Math.floor((t - lineStart) / TYPE);
+    const poem = line >= MESSAGE.length && line < MESSAGE.length + POEM.length;
+    let typed = calm.matches && t >= lineStart ? text.length : 0;
+    while (typed < text.length && t - lineStart >= typingTime(text, typed + 1)) typed++;
     if (typed < 1) return;
     if (starts[line] === undefined) {
       starts[line] = lineStart;
-      document.getElementById('words').textContent = text;
+      document.getElementById('words').textContent = text.replaceAll('\n', ' ');
     }
 
-    const doneAt = lineStart + (calm.matches ? 0 : text.length * TYPE);
+    const doneAt = lineStart + (calm.matches ? 0 : typingTime(text, text.length));
     const hold = poem ? POEM_HOLD[line - MESSAGE.length] : HOLD;
-    if (leaving === null && line < LINES.length - 1 && t >= doneAt + hold) leaving = t;
+    if (leaving === null && t >= doneAt + hold) leaving = t;
     if (leaving !== null && t >= leaving + FADE + GAP) {
       line++;
       lineStart = t;
@@ -324,13 +336,18 @@
       if (line === MESSAGE.length) {
         sweepAt = t;
         lineStart = t + SWEEP * 2 - 6;
+      } else if (line === MESSAGE.length + POEM.length) {
+        dissolveAt = t;
+        lineStart = t + DISSOLVE + 12;
+      } else if (line === LINES.length) {
+        document.getElementById('words').textContent = '';
       }
       return;
     }
     const gone = leaving === null ? 0 : (t - leaving) / FADE;
 
     const size = poem ? 1 : 2;
-    const rows = balance(text, Math.floor((screen.w - 14) / size));
+    const rows = text.split('\n').flatMap((part) => balance(part, Math.floor((screen.w - 14) / size)));
     const step = 11 * size;
     let y = poem ? Tree.captionTop() : Math.max(4, Math.round(HY * 0.44 - (rows.length * step) / 2));
     let left = typed;
@@ -346,6 +363,7 @@
       }
       left -= row.length + 1; // the space the line broke on
       y += step;
+      wordsBottom = y;
     }
   }
 
@@ -374,7 +392,7 @@
     for (const n of notes) {
       const age = t - n.born;
       const y = n.y - age * 0.9;
-      const room = y - HY * 0.74; // keep clear of the words
+      const room = y - Math.max(HY * 0.74, wordsBottom); // keep clear of the words
       if (room < 0 || ((age > 74 || room < 14) && age & 1)) continue; // flicker out
       blit(screen, n.art, Math.round(n.x + Math.sin(age / 7) * 4), Math.round(y));
     }
@@ -438,12 +456,22 @@
   }
 
   function draw() {
-    if (underTree(tick)) {
+    if (underTree(tick) && tick >= dissolveAt) {
+      Tree.draw(screen, tick, cue, calm.matches);
+      Tree.drawCurtain(screen, 0);
+      const night = screen.px.slice();
+      drawBeach();
+      const gone = (tick - dissolveAt) / DISSOLVE;
+      for (let i = 0; i < night.length; i++) {
+        const x = i % screen.w, y = (i - x) / screen.w;
+        if (BAYER[(y & 3) * 4 + (x & 3)] >= gone) screen.px[i] = night[i];
+      }
+    } else if (underTree(tick)) {
       Tree.draw(screen, tick, cue, calm.matches);
       Tree.drawCurtain(screen, calm.matches ? 0 : 1 - smooth((tick - sweepAt - SWEEP) / SWEEP));
     } else {
       drawBeach();
-      if (tick >= sweepAt && !calm.matches) Tree.drawCurtain(screen, smooth((tick - sweepAt) / (SWEEP - 4)));
+      if (tick >= sweepAt && tick < sweepAt + SWEEP && !calm.matches) Tree.drawCurtain(screen, smooth((tick - sweepAt) / (SWEEP - 4)));
     }
     drawMessage(tick);
     ctx.putImageData(image, 0, 0);
