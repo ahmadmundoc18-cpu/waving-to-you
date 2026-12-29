@@ -1,27 +1,41 @@
 'use strict';
+// The beach, the words, and the main loop.
 (() => {
+  const {
+    rgb, surface, dot, blit, outlined, stamp, BAYER, dither, smooth, hash, textWidth, makeText, balance,
+  } = window.Pixels;
+  const Tree = window.WishingTree;
+
   // ---------------------------------------------------------------------------
   // The words. They type out one after another; the last one stays on screen.
   // ---------------------------------------------------------------------------
+  // On the beach:
   const MESSAGE = [
     'Hi Liza, raise your volume...',
     'Everything Stays',
     "It's me, it's really me I am back...",
     'Everything Stays',
   ];
+  // Under the wishing tree. tree.js times its animation to words in these lines,
+  // so if you reword them, check the cue(...) calls there too.
+  const POEM = [
+    'A couple stood below the boughs of a hidden wishing tree.',
+    '"Let\'s make a wish," he whispered, and a quiet anticipation came upon them.',
+    'He wished for their lasting happiness together',
+    'While she selflessly wished for his dream to blossom into reality first',
+  ];
+  const LINES = [...MESSAGE, ...POEM];
   // All in frames, at 12 frames a second.
   const TYPE = 2; // per letter
   const HOLD = 36; // fully typed, before it fades
+  const POEM_HOLD = [40, 48, 72];
   const FADE = 18;
-  const GAP = 8; // empty sky between two lines
+  const GAP = 8; // nothing on screen between two lines
+  const SWEEP = 26; // leaves closing over the beach, then the same again to open
 
   // ---------------------------------------------------------------------------
-  // Colours, as 32-bit ABGR so they can go straight into the pixel buffer.
+  // Colours
   // ---------------------------------------------------------------------------
-  const rgb = (hex) => {
-    const n = parseInt(hex.slice(1), 16);
-    return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
-  };
   const C = Object.fromEntries(Object.entries({
     navy: '#1b1a45', white: '#ffffff', cream: '#fefaef', mint: '#cdf9ea',
     skyHigh: '#a6daee', sky: '#b7e6f0', skyLow: '#c2f3ee',
@@ -33,55 +47,6 @@
     blue: '#58b0f2', pink: '#f7b9ee', pinkPale: '#f9d5fb', purple: '#c8a8ee', cyan: '#2fe3ee', ice: '#c9fbff',
     glow: '#08f9fa',
   }).map(([k, v]) => [k, rgb(v)]));
-
-  // ---------------------------------------------------------------------------
-  // Pixel surfaces
-  // ---------------------------------------------------------------------------
-  const surface = (w, h) => ({ w, h, px: new Uint32Array(w * h) });
-
-  function dot(s, x, y, c) {
-    if (x >= 0 && y >= 0 && x < s.w && y < s.h) s.px[y * s.w + x] = c;
-  }
-
-  function blit(dst, src, x0, y0) {
-    for (let y = 0; y < src.h; y++) {
-      for (let x = 0; x < src.w; x++) {
-        const c = src.px[y * src.w + x];
-        if (c) dot(dst, x + x0, y + y0, c);
-      }
-    }
-  }
-
-  // Adds a one-pixel outline around whatever is on the surface.
-  function outlined(s, color, openBase) {
-    const out = surface(s.w, s.h);
-    const filled = (x, y) => x >= 0 && y >= 0 && x < s.w && y < s.h && s.px[y * s.w + x];
-    for (let y = 0; y < s.h; y++) {
-      for (let x = 0; x < s.w; x++) {
-        const c = filled(x, y);
-        if (c) out.px[y * s.w + x] = c;
-        else if (filled(x - 1, y) || filled(x + 1, y) || (filled(x, y - 1) && !openBase) || filled(x, y + 1)) {
-          out.px[y * s.w + x] = color;
-        }
-      }
-    }
-    return out;
-  }
-
-  function stamp(s, rows, palette, x0, y0) {
-    rows.forEach((row, y) => {
-      for (let x = 0; x < row.length; x++) {
-        const c = palette[row[x]];
-        if (c) dot(s, x + x0, y + y0, c);
-      }
-    });
-  }
-
-  // Ordered dithering gives the soft cloud edges their 8-bit grain.
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
-  const dither = (a, b, t, x, y) => (t > BAYER[(y & 3) * 4 + (x & 3)] ? b : a);
-  const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-  const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
   // ---------------------------------------------------------------------------
   // World. The scene is traced from a 447 x 447 picture whose horizon is at 232,
@@ -322,104 +287,56 @@
   // ---------------------------------------------------------------------------
   // Lettering and music notes
   // ---------------------------------------------------------------------------
-  const FONT = {
-    A: '01110 10001 10001 11111 10001 10001 10001', E: '11111 10000 10000 11110 10000 10000 11111',
-    G: '01110 10001 10000 10111 10001 10001 01110', I: '11111 00100 00100 00100 00100 00100 11111',
-    N: '10001 11001 11101 10111 10011 10001 10001', O: '01110 10001 10001 10001 10001 10001 01110',
-    P: '11110 10001 10001 11110 10000 10000 10000', R: '11110 10001 10001 11110 10100 10010 10001',
-    S: '01111 10000 10000 01110 00001 00001 11110', T: '11111 00100 00100 00100 00100 00100 00100',
-    U: '10001 10001 10001 10001 10001 10001 01110', V: '10001 10001 10001 10001 10001 01010 00100',
-    W: '10001 10001 10001 10101 10101 11011 10001', Y: '10001 10001 01010 00100 00100 00100 00100',
-    H: '10001 10001 10001 11111 10001 10001 10001', L: '10000 10000 10000 10000 10000 10000 11111',
-    a: '00000 00000 01110 00001 01111 10001 01111', b: '10000 10000 11110 10001 10001 10001 11110',
-    c: '0000 0000 0111 1000 1000 1000 0111', e: '00000 00000 01110 10001 11111 10000 01110',
-    g: '00000 00000 01111 10001 10001 10001 01111 00001 01110', h: '10000 10000 11110 10001 10001 10001 10001',
-    i: '1 0 1 1 1 1 1', k: '1000 1000 1001 1010 1100 1010 1001', l: '1 1 1 1 1 1 1',
-    m: '00000 00000 11010 10101 10101 10101 10101', n: '00000 00000 11110 10001 10001 10001 10001',
-    o: '00000 00000 01110 10001 10001 10001 01110', r: '0000 0000 1011 1100 1000 1000 1000',
-    s: '0000 0000 0111 1000 0110 0001 1110', t: '010 010 111 010 010 010 011',
-    u: '00000 00000 10001 10001 10001 10001 01111', v: '00000 00000 10001 10001 10001 01010 00100',
-    y: '00000 00000 10001 10001 10001 10001 01111 00001 01110', z: '0000 0000 1111 0001 0110 1000 1111',
-    ',': '00 00 00 00 00 01 01 10', '.': '0 0 0 0 0 0 1', "'": '1 1 0 0 0 0 0', ' ': '000',
-  };
-  const GLYPHS = Object.fromEntries(Object.entries(FONT).map(([ch, rows]) => [ch, rows.split(' ')]));
-  GLYPHS[' '] = ['000'];
-  const textWidth = (text) => [...text].reduce((sum, ch) => sum + GLYPHS[ch][0].length + 1, -1);
-
-  function makeText(text, size, color, edge) {
-    const s = surface(textWidth(text) * size + 2, 9 * size + 2);
-    let left = 0;
-    for (const ch of text) {
-      GLYPHS[ch].forEach((row, y) => {
-        for (let x = 0; x < row.length; x++) {
-          if (row[x] !== '1') continue;
-          for (let a = 0; a < size; a++) {
-            for (let b = 0; b < size; b++) dot(s, 1 + (left + x) * size + a, 1 + y * size + b, color);
-          }
-        }
-      });
-      left += GLYPHS[ch][0].length + 1;
-    }
-    return outlined(s, edge);
-  }
-
-  function wrap(text, maxWidth) {
-    const lines = [''];
-    for (const word of text.split(' ')) {
-      const longer = lines.at(-1) ? lines.at(-1) + ' ' + word : word;
-      if (lines.at(-1) && textWidth(longer) > maxWidth) lines.push(word);
-      else lines[lines.length - 1] = longer;
-    }
-    return lines;
-  }
-
-  // Wraps to the fewest lines, then evens them out so no word is left alone.
-  function balance(text, maxWidth) {
-    let best = wrap(text, maxWidth);
-    for (let w = maxWidth - 1; w > 20; w--) {
-      const lines = wrap(text, w);
-      if (lines.length > best.length) break;
-      best = lines;
-    }
-    return best;
-  }
-
   let line = 0;
   let lineStart = null;
   let leaving = null;
-  let songHeard = false; // the first line waits here, so an ad never talks over the rest
+  let sweepAt = Infinity; // when the leaves start to close
+  const starts = []; // the frame each line began to type
+
+  const underTree = (t) => t >= sweepAt + SWEEP;
+
+  // The frame at which a word of the poem gets typed. Infinity if it isn't up yet.
+  function cue(index, word) {
+    const start = starts[MESSAGE.length + index];
+    if (start === undefined) return Infinity;
+    return start + (calm.matches ? 0 : POEM[index].indexOf(word) * TYPE);
+  }
 
   function drawMessage(t) {
     if (!started) return;
     if (lineStart === null) lineStart = startedAt + 16;
-    const text = MESSAGE[line];
-    const typed = calm.matches ? text.length : Math.floor((t - lineStart) / TYPE);
+    const text = LINES[line];
+    const poem = line >= MESSAGE.length;
+    const typed = calm.matches && t >= lineStart ? text.length : Math.floor((t - lineStart) / TYPE);
     if (typed < 1) return;
-    const say = document.getElementById('words');
-    if (say.textContent !== text || say.dataset.line !== String(line)) {
-      say.dataset.line = line;
-      say.textContent = text;
+    if (starts[line] === undefined) {
+      starts[line] = lineStart;
+      document.getElementById('words').textContent = text;
     }
 
     const doneAt = lineStart + (calm.matches ? 0 : text.length * TYPE);
-    const last = line === MESSAGE.length - 1;
-    if (leaving === null && !last && t >= doneAt + HOLD && (line > 0 || songHeard)) leaving = t;
-    const gone = leaving === null ? 0 : (t - leaving) / FADE;
+    const hold = poem ? POEM_HOLD[line - MESSAGE.length] : HOLD;
+    if (leaving === null && line < LINES.length - 1 && t >= doneAt + hold) leaving = t;
     if (leaving !== null && t >= leaving + FADE + GAP) {
       line++;
       lineStart = t;
       leaving = null;
+      if (line === MESSAGE.length) {
+        sweepAt = t;
+        lineStart = t + SWEEP * 2 - 6;
+      }
       return;
     }
+    const gone = leaving === null ? 0 : (t - leaving) / FADE;
 
-    const size = 2;
+    const size = poem ? 1 : 2;
     const rows = balance(text, Math.floor((screen.w - 14) / size));
     const step = 11 * size;
-    let y = Math.max(4, Math.round(HY * 0.44 - (rows.length * step) / 2));
+    let y = poem ? Tree.captionTop() : Math.max(4, Math.round(HY * 0.44 - (rows.length * step) / 2));
     let left = typed;
     for (const row of rows) {
       if (left <= 0) break;
-      const art = makeText(row.slice(0, left), size, C.rock, C.white);
+      const art = makeText(row.slice(0, left), size, poem ? C.cream : C.rock, poem ? C.navy : C.white);
       const x0 = Math.round((screen.w - textWidth(row) * size) / 2) - 1;
       for (let y1 = 0; y1 < art.h; y1++) {
         for (let x1 = 0; x1 < art.w; x1++) {
@@ -448,12 +365,9 @@
 
   function drawNotes(t) {
     if (playing && !calm.matches && t % 9 === 0) {
-      const box = document.getElementById('tv').getBoundingClientRect(); // empty when hidden
       const spread = 0.15 + 0.7 * hash(t, 1);
       notes.push({
-        x: box.width ? (box.left + box.width * spread) / cssPx : toX(130 + 50 * spread),
-        y: box.width ? box.top / cssPx - 8 : toY(284),
-        born: t, art: NOTES[t % 2][Math.floor(hash(t, 2) * 3)],
+        x: toX(130 + 50 * spread), y: toY(284), born: t, art: NOTES[t % 2][Math.floor(hash(t, 2) * 3)],
       });
     }
     notes = notes.filter((n) => t - n.born < 90);
@@ -498,11 +412,12 @@
       }
     }
     ground = buildGround();
+    Tree.build(vw, vh);
     notes = [];
     draw();
   }
 
-  function draw() {
+  function drawBeach() {
     const scenery = calm.matches ? 10 : tick; // hold the scenery still when asked to
     screen.px.set(sky.px);
     drawDrifters(scenery);
@@ -520,6 +435,16 @@
         blit(screen, PRESS, Math.round((screen.w - PRESS.w) / 2), titleY + 24);
       }
     }
+  }
+
+  function draw() {
+    if (underTree(tick)) {
+      Tree.draw(screen, tick, cue, calm.matches);
+      Tree.drawCurtain(screen, calm.matches ? 0 : 1 - smooth((tick - sweepAt - SWEEP) / SWEEP));
+    } else {
+      drawBeach();
+      if (tick >= sweepAt && !calm.matches) Tree.drawCurtain(screen, smooth((tick - sweepAt) / (SWEEP - 4)));
+    }
     drawMessage(tick);
     ctx.putImageData(image, 0, 0);
   }
@@ -530,12 +455,7 @@
       started = true;
       startedAt = tick;
     },
-    setPlaying(value) {
-      playing = value;
-      if (value) songHeard = true;
-    },
-    // No song is coming, so don't hold the words back for it.
-    carryOn() { songHeard = true; },
+    setPlaying(value) { playing = value; },
   };
 
   const FRAME = 1000 / 12;

@@ -1,21 +1,24 @@
 # Waving to You
 
-A tiny 8-bit beach with a song and a few words that type themselves out.
+A tiny 8-bit beach with a few words that type themselves out, then a short poem acted out under a hidden wishing tree.
 
 **Live:** https://ahmadmundoc18-cpu.github.io/waving-to-you/
 
-Plain HTML, CSS and JavaScript. No build step and no dependencies. The whole scene is drawn pixel by pixel on a small canvas and scaled up.
+Plain HTML, CSS and JavaScript. No build step and no dependencies. Everything is drawn pixel by pixel on a small canvas and scaled up.
+
+| File | What it does |
+|---|---|
+| `scene.js` | The words, the beach and the main loop |
+| `tree.js` | The wishing tree, the couple and the poem's animation |
+| `song.js` | The music: `music/1.mp3`, then `music/2.mp3`, then round again |
+| `pixels.js` | Shared drawing tools and the pixel font |
+
+## Change things
+
+- **Words:** `MESSAGE` and `POEM` at the top of `scene.js`, with the typing and fading speeds below them. `tree.js` times its animation to words in the poem, so check its `cue(...)` calls if you reword it. New characters need a glyph in `FONT` in `pixels.js`.
+- **The couple:** `HIM` and `HER` at the top of `tree.js`.
+- **Music:** replace the files in `music/`.
 
 ## Run it locally
 
-Open `index.html` in a browser. If there is a `song.mp3` next to it, the page plays that file. The file is ignored by git and never published. Without it, or on the public site, the song plays from YouTube in the little TV.
-
-## Change the words
-
-Edit `MESSAGE` at the top of `scene.js`. The typing and fading speeds are right below it. The pixel font only has the letters used so far, so add any new ones to `FONT`.
-
-## Credits
-
-The song is "Waving to You (feat. Rebecca Sugar)" from *Adventure Time: Come Along with Me (Original Soundtrack)*, written by Rebecca Sugar and Tim Kiefer, (P) 2018 Warner Bros. Entertainment. It streams from the [official YouTube upload](https://www.youtube.com/watch?v=KA81tt1ifaA). No audio is stored in this repo.
-
-A fan project, not affiliated with Cartoon Network, Warner Bros. or YouTube.
+Open `index.html` in a browser. If there is a `song.mp3` next to it, that plays instead of `music/`. It is ignored by git and never published.

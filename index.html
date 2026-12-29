@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- YouTube's embedded player needs to see which site it is on. -->
-<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Waving to You</title>
 <meta name="description" content="A tiny 8-bit beach and a song.">
 <meta name="theme-color" content="#cdf9ea">
@@ -20,21 +18,15 @@
 <body>
 <script>
   // Remember a press that lands before song.js has loaded; it picks this up.
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('#tv')) window.startPressed = true;
-  });
+  document.addEventListener('click', () => { window.startPressed = true; }, { once: true });
 </script>
-<canvas id="scene" role="img" aria-label="Pixel art beach with split-open crystal rocks."></canvas>
+<canvas id="scene" role="img" aria-label="Pixel art animation: a beach with split-open crystal rocks, then a couple under a hidden wishing tree at night."></canvas>
 <p id="words" aria-live="polite"></p>
 
-<button id="start" type="button" aria-label="Press start to play the song"></button>
+<button id="start" type="button" aria-label="Press start to play the music"></button>
 
-<aside id="tv" aria-label="Song player">
-  <div class="screen">
-    <div id="player"><a href="https://www.youtube.com/watch?v=KA81tt1ifaA" target="_blank" rel="noopener">Open the song on YouTube</a></div>
-  </div>
-</aside>
-
+<script src="pixels.js"></script>
+<script src="tree.js"></script>
 <script src="scene.js"></script>
 <script src="song.js"></script>
 </body>
