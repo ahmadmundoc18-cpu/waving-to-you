@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- YouTube's embedded player needs to see which site it is on. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Waving to You</title>
+<meta name="description" content="A tiny 8-bit beach, a guy waving, and a song.">
+<meta name="theme-color" content="#cdf9ea">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Waving to You">
+<meta property="og:description" content="A tiny 8-bit beach, a guy waving, and a song.">
+<meta property="og:url" content="https://ahmadmundoc18-cpu.github.io/waving-to-you/">
+<meta property="og:image" content="https://ahmadmundoc18-cpu.github.io/waving-to-you/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="Pixel art beach with split-open crystal rocks. A guy with short black hair and glasses stands on the sand, waving at you."></canvas>
+
+<button id="start" type="button" aria-label="Press start to play the song"></button>
+
+<aside id="tv" aria-label="Song player">
+  <div class="screen">
+    <div id="player"><a href="https://www.youtube.com/watch?v=KA81tt1ifaA" target="_blank" rel="noopener">Open the song on YouTube</a></div>
+  </div>
+</aside>
+
+<script src="scene.js"></script>
+<script src="song.js"></script>
+</body>
+</html>
